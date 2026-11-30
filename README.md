@@ -26,7 +26,7 @@ All numbers are measured by the scripts in [`evals/`](evals) and stored in [`eva
 | | AI (Groq `gpt-oss-120b`) | **92%** |
 | Runtime, full pipeline | 1,010,000 purchase lines | 13 s on a laptop |
 
-Details and caveats are in [How it was evaluated](#how-it-was-evaluated). Claude is the default AI provider in the code. Its scores aren't in the table yet because these runs used the free Groq tier.
+Details and caveats are in [How it was evaluated](#how-it-was-evaluated). Every AI result above was measured on Groq's free tier, so you can reproduce it at no cost. Claude is also supported if you have a paid Anthropic key.
 
 ## What it does
 
@@ -88,10 +88,10 @@ Useful options: `--map purchases.quantity="Qty"` (override a column, repeatable)
 
 Copy `.env.example` to `.env` and set one key. Without one, everything runs on rules.
 
-| Provider | Variable | Default model |
-|---|---|---|
-| Claude (used first when set) | `ANTHROPIC_API_KEY` | `claude-opus-5-5` (low effort, structured JSON output, server-side refusal fallback) |
-| Any OpenAI-compatible endpoint (Groq free tier by default) | `SHEETAUTO_LLM_API_KEY` | `openai/gpt-oss-20b` (set `SHEETAUTO_LLM_MODEL` to change) |
+| Provider | Cost | Variable | Default model |
+|---|---|---|---|
+| Groq, or any OpenAI-compatible endpoint | free tier ([get a key](https://console.groq.com/keys)) | `SHEETAUTO_LLM_API_KEY` | `openai/gpt-oss-20b` (`SHEETAUTO_LLM_MODEL=openai/gpt-oss-120b` gave the best categorisation) |
+| Claude (used first when its key is set) | paid | `ANTHROPIC_API_KEY` | `claude-opus-5-5` (low effort, structured JSON output, server-side refusal fallback) |
 
 AI is used for two narrow, checkable jobs only: column mapping and item categorisation. Arithmetic, joins, flags and drift are deterministic, so the numbers in a report never depend on a model.
 
