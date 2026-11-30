@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 import sys
@@ -24,10 +25,13 @@ from sheetauto.synth import generate  # noqa: E402
 
 st.set_page_config(page_title="Spend Reconciliation", layout="wide")
 
-# Streamlit Cloud keeps keys in st.secrets; the library reads environment variables.
+LLM_SETTINGS = ("ANTHROPIC_API_KEY", "SHEETAUTO_LLM_API_KEY", "SHEETAUTO_LLM_MODEL", "SHEETAUTO_LLM_PROVIDER")
+
+# Streamlit Cloud keeps keys in st.secrets; the library reads environment variables. Copy them on
+# every run so a secret added or changed while the app is running takes effect without a reboot.
 try:
-    for key in ("ANTHROPIC_API_KEY", "SHEETAUTO_LLM_API_KEY", "SHEETAUTO_LLM_MODEL", "SHEETAUTO_LLM_PROVIDER"):
-        if key in st.secrets and not os.environ.get(key):
+    for key in LLM_SETTINGS:
+        if key in st.secrets:
             os.environ[key] = str(st.secrets[key])
 except Exception:  # no secrets file locally
     pass
@@ -49,13 +53,19 @@ def read_upload(data: bytes, name: str) -> pd.DataFrame:
 
 
 @st.cache_resource(show_spinner=False)
-def llm_client():
+def _llm_for(fingerprint: str):
     from sheetauto.llm import get_llm
 
     try:
         return get_llm()
     except Exception:
         return None
+
+
+def llm_client():
+    """The configured LLM client, rebuilt whenever the LLM settings change (keyed by a hash, not the key)."""
+    raw = "|".join(os.environ.get(k, "") for k in LLM_SETTINGS)
+    return _llm_for(hashlib.sha256(raw.encode()).hexdigest())
 
 
 @st.cache_data(show_spinner=False, max_entries=8)
@@ -175,7 +185,7 @@ with tab_overview:
         fig = px.bar(result.by_category.sort_values("spend"), x="spend", y="category", orientation="h",
                      title="Spend by category")
         fig.update_layout(height=420, margin={"l": 0, "r": 0, "t": 40, "b": 0}, xaxis_title=None, yaxis_title=None)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     with right:
         if len(result.by_month):
             fig = px.bar(result.by_month, x="month", y="spend", title="Spend by month")
@@ -183,15 +193,15 @@ with tab_overview:
             top = result.by_item.head(15).sort_values("spend")
             fig = px.bar(top, x="spend", y="item", orientation="h", title="Top 15 items by spend")
         fig.update_layout(height=420, margin={"l": 0, "r": 0, "t": 40, "b": 0}, xaxis_title=None, yaxis_title=None)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     st.markdown(f"**{result.kpis['items_for_80pct_spend']} of {len(result.by_item)} items** make up 80% of spend.")
-    st.dataframe(result.by_item.head(50), hide_index=True, use_container_width=True,
+    st.dataframe(result.by_item.head(50), hide_index=True, width="stretch",
                  column_config={"spend": st.column_config.NumberColumn(format="%,.0f"),
                                 "share": st.column_config.ProgressColumn(format="%.3f", min_value=0, max_value=1),
                                 "cumulative_share": st.column_config.NumberColumn(format="%.3f")})
     if len(result.by_site):
         st.subheader("By site")
-        st.dataframe(result.by_site, hide_index=True, use_container_width=True)
+        st.dataframe(result.by_site, hide_index=True, width="stretch")
 
 with tab_review:
     flagged = result.anomalies
@@ -204,7 +214,7 @@ with tab_review:
         view = flagged if not pick else flagged[flagged["flags"].str.contains(pick, regex=False)]
         show = [c for c in ["line_no", "date", "site", "key", "item", "quantity", "unit_price", "billed_price",
                             "spend", "flags", "flag_detail"] if c in view.columns and not view[c].isna().all()]
-        st.dataframe(view[show].sort_values("spend", ascending=False), hide_index=True, use_container_width=True,
+        st.dataframe(view[show].sort_values("spend", ascending=False), hide_index=True, width="stretch",
                      column_config={"date": st.column_config.DateColumn(format="DD MMM YYYY"),
                                     "spend": st.column_config.NumberColumn(format="%,.0f"),
                                     "flag_detail": st.column_config.TextColumn(width="large")})
@@ -219,14 +229,14 @@ with tab_drift:
         fig = px.imshow(heat, color_continuous_scale=["#e8f5e9", "#fff3cd", "#f8d7da"], zmin=0, zmax=0.5,
                         aspect="auto", text_auto=".2f")
         fig.update_layout(height=520, margin={"l": 0, "r": 0, "t": 10, "b": 0}, xaxis_title=None, yaxis_title=None)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 with tab_quality:
     issues = pd.DataFrame([vars(i) for i in result.issues])
     if issues.empty:
         st.success("No data quality issues found.")
     else:
-        st.dataframe(issues, hide_index=True, use_container_width=True)
+        st.dataframe(issues, hide_index=True, width="stretch")
     if result.ai_errors:
         st.warning(f"AI categorisation fell back to rules for some items ({len(result.ai_errors)} errors).")
 
@@ -234,6 +244,6 @@ with tab_download:
     st.write("Formatted Excel workbook with native charts, review queue and every line, or a standalone HTML report.")
     c1, c2 = st.columns(2)
     c1.download_button("Excel report", report_bytes(result, "xlsx"), "spend_report.xlsx",
-                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
+                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
     c2.download_button("HTML report", report_bytes(result, "html"), "spend_report.html", "text/html",
-                       use_container_width=True)
+                       width="stretch")
