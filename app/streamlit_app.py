@@ -147,12 +147,24 @@ except MappingError as exc:
     st.error(str(exc))
     st.stop()
 
-# KPIs
+# KPIs: numbers in a grid (large amounts shortened so they fit narrow screens), text facts below.
+
+
+def compact(value: float) -> str:
+    for size, suffix in ((1e9, "B"), (1e6, "M"), (1e5, "K")):
+        if abs(value) >= size:
+            scaled = value / size
+            return f"{scaled:,.0f}{suffix}" if abs(scaled) >= 100 else f"{scaled:,.1f}{suffix}"
+    return f"{value:,.0f}"
+
+
 cards = kpi_rows(result)
+numbers = [c for c in cards if c[2] != "text"][:8]
 grid = st.columns(4)
-for i, (label, value, kind) in enumerate(cards[:8]):
-    shown = f"{value:,.0f}" if kind in {"money", "int"} else f"{value:.1%}" if kind == "pct" else str(value)
-    grid[i % 4].metric(label, shown)
+for i, (label, value, kind) in enumerate(numbers):
+    shown = compact(value) if kind == "money" else f"{value:,.0f}" if kind == "int" else f"{value:.1%}"
+    grid[i % 4].metric(label, shown, help=f"{value:,.2f}" if kind == "money" else None)
+st.caption("  |  ".join(f"{label}: {value}" for label, value, kind in cards if kind == "text"))
 
 tab_overview, tab_review, tab_drift, tab_quality, tab_download = st.tabs(
     ["Overview", "Review queue", "Drift", "Data quality", "Download"])

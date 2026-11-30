@@ -2,6 +2,8 @@
 
 Drop in a **price book** and a **purchase log** (Excel or CSV, any column names). It works out which column is which, checks the data, works out spend in SQL, and flags what needs a human look: overcharges, unusual order sizes, duplicate lines and unknown items. It also tracks how buying patterns drift month to month, then writes a formatted Excel workbook and an HTML report.
 
+**Live demo: [spend-reconciliation.streamlit.app](https://spend-reconciliation.streamlit.app)** (sample data built in, or upload your own files; the public demo runs on rules only)
+
 ![Demo](docs/demo.gif)
 
 [![ci](https://github.com/Lauv24/SpreadSheet-Automation/actions/workflows/ci.yml/badge.svg)](https://github.com/Lauv24/SpreadSheet-Automation/actions/workflows/ci.yml)
