@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sheetauto"
+version = "0.2.0"
+description = "Reconcile purchase logs against a price book: AI column mapping, SQL KPIs, anomaly flags, PSI drift and Excel/HTML reports."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "pandas>=2.1",
+    "openpyxl>=3.1",
+    "xlsxwriter>=3.1",
+    "duckdb>=1.0",
+    "plotly>=5.20",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+ai = ["anthropic>=2.14", "openai>=1.40"]
+app = ["streamlit>=1.46", "anthropic>=2.14", "openai>=1.40"]
+dev = ["pytest>=8", "ruff>=0.6", "anthropic>=2.14", "openai>=1.40"]
+
+[project.scripts]
+sheetauto = "sheetauto.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sheetauto*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]

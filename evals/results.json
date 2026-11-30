@@ -1,0 +1,174 @@
+{
+  "mapping": {
+    "run_date": "2026-11-30",
+    "cases": 41,
+    "methods": {
+      "rules": {
+        "cases": 41,
+        "role_accuracy": 0.939,
+        "required_roles_all_correct": 0.8537,
+        "exact_match": 0.6829,
+        "exact_match_named_headers": 0.8182,
+        "exact_match_opaque_headers": 0.125,
+        "seconds": 6.3
+      },
+      "openai-compatible:openai/gpt-oss-20b": {
+        "cases": 41,
+        "role_accuracy": 0.9732,
+        "required_roles_all_correct": 0.9268,
+        "exact_match": 0.8537,
+        "exact_match_named_headers": 1.0,
+        "exact_match_opaque_headers": 0.25,
+        "seconds": 628.8,
+        "input_tokens": 59289,
+        "output_tokens": 26555,
+        "successful_llm_calls": 38,
+        "fell_back_to_rules": 3
+      }
+    }
+  },
+  "categorize": {
+    "run_date": "2026-11-30",
+    "items": 155,
+    "methods": {
+      "rules": {
+        "accuracy": 0.6903,
+        "accuracy_sample_names": 1.0,
+        "accuracy_messy_names": 0.5932,
+        "seconds": 0.01
+      },
+      "openai-compatible:openai/gpt-oss-120b": {
+        "accuracy": 0.9226,
+        "accuracy_sample_names": 0.9459,
+        "accuracy_messy_names": 0.9153,
+        "answered_by_llm": 155,
+        "fell_back_to_rules": 0,
+        "llm_calls": 4,
+        "input_tokens": 3913,
+        "output_tokens": 4838,
+        "seconds": 12.1
+      }
+    }
+  },
+  "detection": {
+    "run_date": "2026-11-30",
+    "seeds": [
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "lines_per_seed": 20000,
+    "checks": {
+      "price_variance": {
+        "tp": 1500,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "quantity_spike": {
+        "tp": 970,
+        "fp": 35,
+        "fn": 30,
+        "precision": 0.9652,
+        "recall": 0.97,
+        "f1": 0.9676
+      },
+      "duplicate_line": {
+        "tp": 1000,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "unknown_item": {
+        "tp": 500,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "any_check": {
+        "tp": 3970,
+        "fp": 35,
+        "fn": 30,
+        "precision": 0.9913,
+        "recall": 0.9925,
+        "f1": 0.9919
+      }
+    },
+    "drift": {
+      "watch_or_shifted (PSI >= 0.10)": {
+        "tp": 24,
+        "fp": 11,
+        "fn": 0,
+        "precision": 0.6857,
+        "recall": 1.0,
+        "f1": 0.8136
+      },
+      "shifted (PSI >= 0.25)": {
+        "tp": 24,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.96,
+        "recall": 1.0,
+        "f1": 0.9796
+      },
+      "category_months_scored": 390,
+      "mean_psi_drifted": 0.537,
+      "mean_psi_not_drifted": 0.037
+    },
+    "benchmark": [
+      {
+        "lines": 10100,
+        "seconds": 0.63,
+        "lines_per_second": 15938,
+        "stages": {
+          "mapping": 0.287,
+          "validate": 0.034,
+          "join": 0.046,
+          "categorize": 0.009,
+          "anomalies": 0.094,
+          "aggregate": 0.043,
+          "drift": 0.12,
+          "total": 0.633
+        }
+      },
+      {
+        "lines": 101000,
+        "seconds": 1.8,
+        "lines_per_second": 56012,
+        "stages": {
+          "mapping": 0.357,
+          "validate": 0.264,
+          "join": 0.132,
+          "categorize": 0.055,
+          "anomalies": 0.634,
+          "aggregate": 0.096,
+          "drift": 0.265,
+          "total": 1.802
+        }
+      },
+      {
+        "lines": 1010000,
+        "seconds": 13.21,
+        "lines_per_second": 76446,
+        "stages": {
+          "mapping": 0.456,
+          "validate": 2.482,
+          "join": 0.732,
+          "categorize": 0.51,
+          "anomalies": 7.312,
+          "aggregate": 0.263,
+          "drift": 1.446,
+          "total": 13.201
+        }
+      }
+    ]
+  }
+}

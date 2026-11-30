@@ -1,0 +1,23 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check sheetauto tests evals app
+      - run: pytest -q
+      - name: Smoke test the CLI on the original sample files
+        run: sheetauto run data/sample/PriceBook.xlsx "data/sample/Purchases - Home B.xlsx" --no-ai --out reports

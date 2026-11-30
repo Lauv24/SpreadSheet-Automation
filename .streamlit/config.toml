@@ -1,0 +1,13 @@
+# Separate light and dark themes so the app follows the viewer's system setting.
+[theme.light]
+primaryColor = "#3d5a99"
+
+[theme.dark]
+primaryColor = "#8fa8e0"
+backgroundColor = "#14161b"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
