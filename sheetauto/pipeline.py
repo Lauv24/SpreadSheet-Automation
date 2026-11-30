@@ -15,10 +15,12 @@ from sheetauto.llm import LLM
 from sheetauto.mapping import Mapping, rule_mapping
 from sheetauto.validate import Issue, prepare
 
+# Text columns are cast explicitly: a column that is entirely empty (no categories, no sites)
+# would otherwise be typed as a number by some DuckDB versions.
 _LINES_SQL = """
 SELECT
-    u.line_no, u.date, u.site, u.key,
-    COALESCE(p.item, u.item)                       AS item,
+    u.line_no, u.date, CAST(u.site AS VARCHAR) AS site, CAST(u.key AS VARCHAR) AS key,
+    COALESCE(CAST(p.item AS VARCHAR), CAST(u.item AS VARCHAR)) AS item,
     u.quantity,
     p.unit_price,
     u.billed_price,
@@ -27,7 +29,7 @@ SELECT
     u.quantity * p.unit_price                      AS expected_spend,
     CASE WHEN u.billed_price IS NOT NULL AND p.unit_price IS NOT NULL
          THEN u.quantity * (u.billed_price - p.unit_price) END AS overcharge,
-    p.category                                     AS book_category
+    CAST(p.category AS VARCHAR)                    AS book_category
 FROM purchases u
 LEFT JOIN prices p USING (key)
 ORDER BY u.line_no
@@ -145,7 +147,7 @@ def analyze(
     missing = lines["book_category"].isna()
     names = lines.loc[missing, "item"].fillna(lines.loc[missing, "key"]).astype(str)
     cats = categorizer.categorize(names.unique())
-    lines["category"] = lines["book_category"]
+    lines["category"] = lines["book_category"].astype("object")
     lines.loc[missing, "category"] = names.map(lambda n: cats.get(n, ("Other", "rules"))[0])
     lines = lines.drop(columns=["book_category"])
     t["categorize"] = time.perf_counter() - s
