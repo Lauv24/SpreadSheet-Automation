@@ -95,6 +95,25 @@ Copy `.env.example` to `.env` and set one key. Without one, everything runs on r
 
 AI is used for two narrow, checkable jobs only: column mapping and item categorisation. Arithmetic, joins, flags and drift are deterministic, so the numbers in a report never depend on a model.
 
+#### Fallback providers: never stuck on a rate limit
+
+Free tiers run out. Add a fallback chain and, when the provider above is busy, rate-limited, unreachable, out of quota or returns an unusable answer, the next one takes over (and the run stays on it):
+
+```bash
+SHEETAUTO_LLM_FALLBACKS=freellmapi,omniroute
+```
+
+| Name | What it is | Key variable | Default model |
+|---|---|---|---|
+| `freellmapi` | [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi): local router pooling hundreds of free models (desktop app's port found automatically) | `FREELLMAPI_KEY` | `auto` |
+| `omniroute` | [OmniRoute](https://github.com/cheaper-inference/OmniRoute): local router over the providers you connect | `OMNIROUTE_API_KEY` | `auto/best-chat` |
+| `groq` | Groq free tier | `GROQ_API_KEY` | `openai/gpt-oss-20b` |
+| `gemini` | Gemini free tier | `GEMINI_API_KEY` | `gemini-flash-latest` |
+
+With no Claude or `SHEETAUTO_LLM_API_KEY` set, the fallbacks are the whole chain; `SHEETAUTO_LLM_PROVIDER=none` still switches AI off entirely. Override a model with `SHEETAUTO_<NAME>_MODEL`. FreeLLMAPI is never sent `response_format` (most of its free models can't honor it); the JSON prompt and tolerant parser cover it. The CLI's usage line totals calls and tokens across every provider used.
+
+Tested live on the sample files: with FreeLLMAPI and OmniRoute alone, columns were mapped by FreeLLMAPI and 100% of purchase lines matched the price book; with a broken primary endpoint the run switched to FreeLLMAPI automatically, and when that free model suggested a wrong column ("Item Size" as the item name) the validation step rejected it and used the rules, as designed.
+
 ## How it works
 
 ```
