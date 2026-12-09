@@ -71,7 +71,7 @@ def _fig(value: float, unit: str, key: str = "") -> str:
 
 CSS = """
 <style>
-.block-container{padding-top:2.2rem;max-width:1240px}
+.block-container{padding-top:4.25rem;max-width:1240px}  /* clears Streamlit Cloud's top bar */
 [data-testid="stSidebar"]{box-shadow:inset -6px 0 8px -6px rgba(0,0,0,.35)}
 .lg-label{border:1px solid rgba(233,228,210,.35);padding:12px 14px;margin:2px 0 6px}
 .lg-label small{display:block;font:500 10.5px IBM Plex Mono,monospace;letter-spacing:2px;color:#a9b8a8}
@@ -136,7 +136,7 @@ CSS = """
 @keyframes lg-stamp{0%{opacity:0;transform:rotate(-9deg) scale(2.6)}70%{opacity:1}100%{opacity:1;transform:rotate(-3deg) scale(1)}}
 @media (prefers-reduced-motion:reduce){.lg-row,.lg-facts div,.lg-stamp,[data-testid="stTabPanel"]{animation:none;opacity:1}.lg-sum:after{animation:none;transform:none}}
 @media (max-width:760px){
-  .block-container{padding-top:3.4rem}
+  .block-container{padding-top:4.5rem}
   .lg-head{flex-direction:column;align-items:flex-start;gap:10px}
   .lg-top{grid-template-columns:minmax(0,1fr);gap:22px}
   .lg-st{padding:18px 14px 14px 38px}.lg-st:before{left:22px}
