@@ -11,19 +11,25 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import ledger as lg  # noqa: E402
 
 from sheetauto.anomaly import FLAGS  # noqa: E402
 from sheetauto.loader import InputError, load_table  # noqa: E402
 from sheetauto.mapping import PRICE_ROLES, PURCHASE_ROLES, ROLE_HELP, Mapping, MappingError, rule_mapping  # noqa: E402
 from sheetauto.pipeline import analyze  # noqa: E402
-from sheetauto.report import kpi_rows, write_excel, write_html  # noqa: E402
+from sheetauto.report import write_excel, write_html  # noqa: E402
 from sheetauto.synth import generate  # noqa: E402
 
 st.set_page_config(page_title="Spend Reconciliation", layout="wide")
+st.html(lg.CSS)
+st.html(lg.MOTION, unsafe_allow_javascript=True)  # page motion; our own code, no user input
 
 LLM_SETTINGS = ("ANTHROPIC_API_KEY", "SHEETAUTO_LLM_API_KEY", "SHEETAUTO_LLM_MODEL", "SHEETAUTO_LLM_PROVIDER")
 
@@ -94,8 +100,9 @@ def report_bytes(result, kind: str) -> bytes:
         return path.read_bytes()
 
 
-# Sidebar
-st.sidebar.header("Data")
+# Sidebar: the ledger's cloth binding
+st.sidebar.html(lg.sidebar_label())
+st.sidebar.html(lg.sidebar_heading("Data"))
 source = st.sidebar.radio("Source", [SAMPLE_SYNTH, SAMPLE_ORIGINAL, UPLOAD], label_visibility="collapsed")
 prices = purchases = None
 try:
@@ -113,24 +120,30 @@ try:
 except InputError as exc:
     st.sidebar.error(str(exc))
 
-st.sidebar.header("Settings")
+st.sidebar.html(lg.sidebar_heading("Settings"))
 tolerance = st.sidebar.slider("Price tolerance", 0.0, 0.20, 0.05, 0.01, format="%.2f",
                               help="Billed prices within this fraction of the price book are accepted.")
+unit = st.sidebar.selectbox("Amounts in", list(lg.UNITS), format_func=lg.UNITS.get,
+                            help="The samples are in rupees. Pick plain numbers for files in another currency.")
 ai_available = llm_client() is not None
 use_ai = st.sidebar.toggle("AI column mapping and categories", value=ai_available, disabled=not ai_available,
                            help=None if ai_available else "No LLM key is configured on this server, so rules are used.")
 if not ai_available:
     st.sidebar.caption("Running on rules only. Locally, set ANTHROPIC_API_KEY (or a Groq key) to turn on AI.")
-
-st.title("Spend reconciliation")
-st.caption("Match purchases to the price book, find overcharges, unusual orders and duplicates, and track drift.")
+st.sidebar.html(lg.sidebar_credit())
 
 if prices is None or purchases is None:
+    st.html(lg.header({"lines": 0, "sites": 0}).replace("0 LINES", "NO FILES YET"))
     st.info("Upload a price book and a purchase log in the sidebar, or pick a sample.")
     st.stop()
 
+head_slot = st.empty()  # the header goes above the column mapping, but needs the analysed result
 detected = detect_mapping(prices, purchases, use_ai)
-with st.expander(f"Column mapping ({detected['source']})", expanded=source == UPLOAD):
+found = sum(v is not None for v in detected["prices"].values()) + sum(v is not None for v in detected["purchases"].values())
+by = detected["source"]
+how = f"by AI ({by.split(':')[-1]})" if by.startswith("ai") else "by rules"
+with st.expander(f"Columns matched {how}: {found} of {len(PRICE_ROLES) + len(PURCHASE_ROLES)} fields found",
+                 expanded=source == UPLOAD, icon=":material/check:"):
     st.caption("Detected automatically. Change any column that looks wrong.")
     roles = {"prices": {}, "purchases": {}, "source": detected["source"]}
     cols = st.columns(2)
@@ -151,60 +164,91 @@ with st.expander(f"Column mapping ({detected['source']})", expanded=source == UP
         st.caption(note)
 
 try:
-    with st.spinner("Analysing..."):
+    with st.spinner("Reconciling..."):
         result = run(prices, purchases, roles, tolerance, use_ai)
 except MappingError as exc:
     st.error(str(exc))
     st.stop()
 
-# KPIs: numbers in a grid (large amounts shortened so they fit narrow screens), text facts below.
+# Header, reconciliation statement, review stamp and figures
+head_slot.html(lg.header(result.kpis))
+run_html = lg.audit_run(result, unit)
+if run_html:
+    st.html(run_html)
+st.html(lg.top_block(result, unit))
+
+money_div, money_label = lg.table_scale(unit)
+fmt_money = "%,.1f" if unit == "inr" else "%,.0f"
 
 
-def compact(value: float) -> str:
-    for size, suffix in ((1e9, "B"), (1e6, "M"), (1e5, "K")):
-        if abs(value) >= size:
-            scaled = value / size
-            return f"{scaled:,.0f}{suffix}" if abs(scaled) >= 100 else f"{scaled:,.1f}{suffix}"
-    return f"{value:,.0f}"
+def money_cols(frame: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
+    out = frame.copy()
+    for c in cols:
+        if c in out.columns:
+            out[c] = out[c] / money_div
+    return out
 
 
-cards = kpi_rows(result)
-numbers = [c for c in cards if c[2] != "text"][:8]
-grid = st.columns(4)
-for i, (label, value, kind) in enumerate(numbers):
-    shown = compact(value) if kind == "money" else f"{value:,.0f}" if kind == "int" else f"{value:.1%}"
-    grid[i % 4].metric(label, shown, help=f"{value:,.2f}" if kind == "money" else None)
-st.caption("  |  ".join(f"{label}: {value}" for label, value, kind in cards if kind == "text"))
-
+flagged = result.anomalies
 tab_overview, tab_review, tab_drift, tab_quality, tab_download = st.tabs(
-    ["Overview", "Review queue", "Drift", "Data quality", "Download"])
+    ["Overview", f"Review queue · {len(flagged):,}", "Drift", "Data quality", "Download"])
 
 with tab_overview:
-    left, right = st.columns(2)
+    left, right = st.columns(2, gap="large")
     with left:
-        fig = px.bar(result.by_category.sort_values("spend"), x="spend", y="category", orientation="h",
-                     title="Spend by category")
-        fig.update_layout(height=420, margin={"l": 0, "r": 0, "t": 40, "b": 0}, xaxis_title=None, yaxis_title=None)
-        st.plotly_chart(fig, width="stretch")
+        cat = result.by_category.sort_values("spend")
+        div, label = lg.chart_scale(cat["spend"], unit)
+        top = cat.iloc[-1] if len(cat) else None
+        st.html(lg.chart_title("Spend by category", f"{label}. " + (
+            f"{top['category']} is {top['share']:.0%} of spend." if top is not None else "")))
+        colors = [lg.GREEN if i == len(cat) - 1 else lg.INK for i in range(len(cat))]
+        fig = go.Figure(go.Bar(x=cat["spend"] / div, y=cat["category"], orientation="h", marker_color=colors,
+                               text=(cat["spend"] / div).map(("{:,.1f}" if div > 1 else "{:,.0f}").format), textposition="outside",
+                               cliponaxis=False, hovertemplate="%{y}: %{x:,.2f}<extra></extra>"))
+        fig.update_xaxes(range=[0, float((cat["spend"] / div).max()) * 1.14])
+        st.plotly_chart(lg.style_figure(fig), width="stretch", config=lg.CHART_CONFIG, key="lg-hbar-cat")
     with right:
         if len(result.by_month):
-            fig = px.bar(result.by_month, x="month", y="spend", title="Spend by month")
+            mon = result.by_month
+            div, label = lg.chart_scale(mon["spend"], unit)
+            avg = mon["spend"].mean()
+            st.html(lg.chart_title("Spend by month",
+                                   f"{label}. Dashed red line: the monthly average. Months above it are green."))
+            colors = [lg.GREEN if v > avg else lg.INK for v in mon["spend"]]
+            fig = go.Figure(go.Bar(x=mon["month"], y=mon["spend"] / div, marker_color=colors,
+                                   hovertemplate="%{x|%b %Y}: %{y:,.2f}<extra></extra>"))
+            fig.add_hline(y=avg / div, line_dash="dash", line_color=lg.RED, line_width=1.5,
+                          annotation_text=f"monthly average {avg / div:,.2f}", annotation_position="top left",
+                          annotation_font={"color": lg.RED, "family": lg.MONO, "size": 11})
+            fig.update_xaxes(tickformat="%b", tickangle=0)
         else:
-            top = result.by_item.head(15).sort_values("spend")
-            fig = px.bar(top, x="spend", y="item", orientation="h", title="Top 15 items by spend")
-        fig.update_layout(height=420, margin={"l": 0, "r": 0, "t": 40, "b": 0}, xaxis_title=None, yaxis_title=None)
-        st.plotly_chart(fig, width="stretch")
-    st.markdown(f"**{result.kpis['items_for_80pct_spend']} of {len(result.by_item)} items** make up 80% of spend.")
-    st.dataframe(result.by_item.head(50), hide_index=True, width="stretch",
-                 column_config={"spend": st.column_config.NumberColumn(format="%,.0f"),
-                                "share": st.column_config.ProgressColumn(format="%.3f", min_value=0, max_value=1),
-                                "cumulative_share": st.column_config.NumberColumn(format="%.3f")})
+            items = result.by_item.head(15).sort_values("spend")
+            div, label = lg.chart_scale(items["spend"], unit)
+            st.html(lg.chart_title("Top items by spend", f"{label}. The 15 largest items in this file."))
+            fig = go.Figure(go.Bar(x=items["spend"] / div, y=items["item"], orientation="h", marker_color=lg.INK,
+                                   hovertemplate="%{y}: %{x:,.2f}<extra></extra>"))
+        st.plotly_chart(lg.style_figure(fig), width="stretch", config=lg.CHART_CONFIG,
+                        key="lg-hbar-items" if not len(result.by_month) else "lg-month")
+
+    st.html(f'<p class="lg-say"><b>{result.kpis["items_for_80pct_spend"]} of {len(result.by_item)}</b> '
+            "items make up 80% of spend.</p>")
+    st.dataframe(money_cols(result.by_item.head(50), ["spend"]), hide_index=True, width="stretch",
+                 column_config={"key": "Code", "item": "Item", "category": "Category", "lines": "Lines",
+                                "quantity": st.column_config.NumberColumn("Quantity", format="%,d"),
+                                "spend": st.column_config.NumberColumn("Spend" + money_label, format=fmt_money),
+                                "share": st.column_config.ProgressColumn("Share", format="percent", min_value=0,
+                                                                         max_value=float(result.by_item["share"].max() or 1)),
+                                "cumulative_share": st.column_config.NumberColumn("Running total", format="percent")})
     if len(result.by_site):
-        st.subheader("By site")
-        st.dataframe(result.by_site, hide_index=True, width="stretch")
+        st.html('<p class="lg-h" style="margin-top:22px">By site</p>')
+        st.dataframe(money_cols(result.by_site, ["spend", "overcharge"]), hide_index=True, width="stretch",
+                     column_config={"site": "Site", "lines": st.column_config.NumberColumn("Lines", format="%,d"),
+                                    "spend": st.column_config.NumberColumn("Spend" + money_label, format=fmt_money),
+                                    "flagged_lines": st.column_config.NumberColumn("Flagged lines", format="%,d"),
+                                    "overcharge": st.column_config.NumberColumn("Overcharge" + money_label,
+                                                                                format=fmt_money)})
 
 with tab_review:
-    flagged = result.anomalies
     if flagged.empty:
         st.success("No lines need review.")
     else:
@@ -213,37 +257,49 @@ with tab_review:
                                     format_func=lambda c: f"{FLAGS[c]} ({counts[c]})", selection_mode="single")
         view = flagged if not pick else flagged[flagged["flags"].str.contains(pick, regex=False)]
         show = [c for c in ["line_no", "date", "site", "key", "item", "quantity", "unit_price", "billed_price",
-                            "spend", "flags", "flag_detail"] if c in view.columns and not view[c].isna().all()]
+                            "spend", "flag_detail"] if c in view.columns and not view[c].isna().all()]
         st.dataframe(view[show].sort_values("spend", ascending=False), hide_index=True, width="stretch",
-                     column_config={"date": st.column_config.DateColumn(format="DD MMM YYYY"),
-                                    "spend": st.column_config.NumberColumn(format="%,.0f"),
-                                    "flag_detail": st.column_config.TextColumn(width="large")})
+                     column_config={"line_no": st.column_config.NumberColumn("Line", format="%d"),
+                                    "date": st.column_config.DateColumn("Date", format="DD MMM YYYY"),
+                                    "site": "Site", "key": "Code", "item": "Item",
+                                    "quantity": st.column_config.NumberColumn("Qty", format="%,d"),
+                                    "unit_price": st.column_config.NumberColumn("Book price", format="%,.2f"),
+                                    "billed_price": st.column_config.NumberColumn("Billed price", format="%,.2f"),
+                                    "spend": st.column_config.NumberColumn("Spend", format="%,.0f"),
+                                    "flag_detail": st.column_config.TextColumn("Why it was flagged", width="large")})
 
 with tab_drift:
     if result.drift.empty:
         st.info("Drift needs dated purchases covering more than the 3 baseline months.")
     else:
-        st.caption("Population Stability Index of order sizes per month against the first 3 months. "
-                   "Below 0.10 stable, 0.10 to 0.25 watch, above 0.25 shifted.")
+        st.html(lg.chart_title("How order sizes shifted, month by month",
+                               "Population Stability Index against the first 3 months. Below 0.10 stable, "
+                               "0.10 to 0.25 watch, above 0.25 shifted."))
         heat = result.drift.pivot(index="group", columns="month", values="psi")
-        fig = px.imshow(heat, color_continuous_scale=["#e8f5e9", "#fff3cd", "#f8d7da"], zmin=0, zmax=0.5,
+        fig = px.imshow(heat, color_continuous_scale=["#fbf9f1", "#e9d9a6", "#d98f6f", "#b3261e"], zmin=0, zmax=0.5,
                         aspect="auto", text_auto=".2f")
-        fig.update_layout(height=520, margin={"l": 0, "r": 0, "t": 10, "b": 0}, xaxis_title=None, yaxis_title=None)
-        st.plotly_chart(fig, width="stretch")
+        fig.update_layout(coloraxis_showscale=False)
+        fig.update_xaxes(side="top")
+        st.plotly_chart(lg.style_figure(fig, height=520), width="stretch", config=lg.CHART_CONFIG)
 
 with tab_quality:
     issues = pd.DataFrame([vars(i) for i in result.issues])
     if issues.empty:
         st.success("No data quality issues found.")
     else:
-        st.dataframe(issues, hide_index=True, width="stretch")
+        st.dataframe(issues, hide_index=True, width="stretch",
+                     column_config={"severity": "Severity", "table": "File", "check": "Check", "message": "Finding",
+                                    "rows": st.column_config.NumberColumn("Rows", format="%,d")})
     if result.ai_errors:
         st.warning(f"AI categorisation fell back to rules for some items ({len(result.ai_errors)} errors).")
 
 with tab_download:
-    st.write("Formatted Excel workbook with native charts, review queue and every line, or a standalone HTML report.")
+    st.html(lg.chart_title("Take the audit with you",
+                           "A formatted Excel workbook with native charts, the review queue and every line, "
+                           "or a standalone HTML report."))
     c1, c2 = st.columns(2)
-    c1.download_button("Excel report", report_bytes(result, "xlsx"), "spend_report.xlsx",
-                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
+    c1.download_button("Excel workbook", report_bytes(result, "xlsx"), "spend_report.xlsx",
+                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch",
+                       icon=":material/table:")
     c2.download_button("HTML report", report_bytes(result, "html"), "spend_report.html", "text/html",
-                       width="stretch")
+                       width="stretch", icon=":material/description:")

@@ -1,10 +1,39 @@
-# Separate light and dark themes so the app follows the viewer's system setting.
-[theme.light]
-primaryColor = "#3d5a99"
+# Ledger theme: an auditor's account book. Cream ruled paper, navy ink, a green cloth binding
+# (the sidebar) and red ink only for money that doesn't reconcile. Light only, like paper.
+[theme]
+base = "light"
+primaryColor = "#2f6b4f"
+backgroundColor = "#f3efe2"
+secondaryBackgroundColor = "#fbf9f1"
+textColor = "#1d2a3a"
+linkColor = "#2f6b4f"
+borderColor = "#cfdccf"
+showWidgetBorder = true
+baseRadius = "2px"
+buttonRadius = "2px"
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap, sans-serif"
+headingFont = "IBM Plex Sans Condensed:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap, sans-serif"
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap, monospace"
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+codeBackgroundColor = "#ece7d8"
+codeTextColor = "#1d2a3a"
+redColor = "#b3261e"
+greenColor = "#2f6b4f"
+dataframeHeaderBackgroundColor = "#ece7d8"
+dataframeHeaderTextColor = "#56606a"
+dataframeBorderColor = "#e3ebe1"
+chartCategoricalColors = ["#1d2a3a", "#2f6b4f", "#b3261e", "#8a8f8a", "#94681a", "#56606a"]
+chartSequentialColors = ["#fbf9f1", "#e3ebe1", "#cfdccf", "#a9c4b0", "#7fa58a", "#5a8a6c", "#3f7457", "#2f6b4f", "#24523d", "#1f3a2e"]
 
-[theme.dark]
-primaryColor = "#8fa8e0"
-backgroundColor = "#14161b"
+[theme.sidebar]
+backgroundColor = "#1f3a2e"
+secondaryBackgroundColor = "#2a4a3b"
+textColor = "#e9e4d2"
+primaryColor = "#e9e4d2"
+borderColor = "#7d9786"
+linkColor = "#e9e4d2"
+codeBackgroundColor = "#2a4a3b"
+codeTextColor = "#e9e4d2"
 
 [client]
 toolbarMode = "minimal"
