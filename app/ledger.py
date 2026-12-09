@@ -353,26 +353,27 @@ MOTION = r"""
 .lg-margin{position:fixed;top:0;bottom:0;width:4px;z-index:99;pointer-events:none}
 .lg-margin:before,.lg-margin:after{content:"";position:absolute;top:0;width:1px;height:100%;background:#e2a9a2;opacity:.35}
 .lg-margin:after{left:3px}
-.lg-margin i{position:absolute;left:0;top:0;width:4px;background:#b3261e;height:calc(var(--p,0)*100%);box-shadow:0 0 12px rgba(179,38,30,.45)}
+.lg-margin i{position:absolute;left:0;top:0;width:4px;height:100%;background:#b3261e;transform:scaleY(0);transform-origin:top;will-change:transform}
 /* header: title letters spring up; the kicker types itself */
 .lg-head h1 .lt{display:inline-block;opacity:0;transform:translateY(.55em) rotate(6deg);animation:lg-letter .7s cubic-bezier(.3,1.6,.5,1) forwards}
 .lg-file .caret{display:inline-block;width:7px;height:12px;background:#2f6b4f;vertical-align:-1px;margin-left:2px;animation:lg-blink .8s steps(1) infinite}
 .lg-head:after{content:"";display:block}
 /* blocks wait off-stage until they scroll into view */
-html.lg-js .lg-top:not(.lg-seen) *{animation-play-state:paused!important}
-html.lg-js .lg-top,html.lg-js .lg-run,html.lg-js [data-testid="stDataFrame"]{transition:opacity .9s cubic-bezier(.2,.75,.2,1),transform .9s cubic-bezier(.2,.75,.2,1)}
-html.lg-js .lg-top:not(.lg-seen),html.lg-js .lg-run:not(.lg-seen),html.lg-js [data-testid="stDataFrame"]:not(.lg-seen){opacity:0;transform:translateY(36px)}
+html.lg-js .lg-top:not(.lg-seen) .lg-row,html.lg-js .lg-top:not(.lg-seen) .lg-sum:after,html.lg-js .lg-top:not(.lg-seen) .lg-stamp,
+html.lg-js .lg-top:not(.lg-seen) .lg-facts div{animation-play-state:paused}
+html.lg-js .lg-top,html.lg-js .lg-run{transition:opacity .9s cubic-bezier(.2,.75,.2,1),transform .9s cubic-bezier(.2,.75,.2,1)}
+html.lg-js .lg-top:not(.lg-seen),html.lg-js .lg-run:not(.lg-seen){opacity:0;transform:translateY(36px)}
 /* rolling numbers */
 .lg-odo.on{display:inline-flex;overflow:hidden;height:1.2em;line-height:1.2em;vertical-align:bottom}
-.lg-odo .d{display:inline-block;transition:transform 1.4s cubic-bezier(.2,.75,.2,1)}
+.lg-odo .d{display:inline-block;transition:transform 1.4s cubic-bezier(.2,.75,.2,1);will-change:transform}
 .lg-odo .d span{display:block;height:1.2em}
 /* statement: tilts toward the cursor, with a sheen */
 .lg-top{perspective:1200px}
-.lg-st{transition:transform .5s cubic-bezier(.2,.75,.2,1),box-shadow .5s;box-shadow:0 10px 30px -20px rgba(29,42,58,.4);transform-style:preserve-3d}
-.lg-st:hover{box-shadow:0 30px 60px -30px rgba(29,42,58,.5)}
-.lg-st:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;mix-blend-mode:soft-light;
-  background:radial-gradient(400px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.7),transparent 45%)}
-.lg-st:hover:after{opacity:1}
+.lg-st{transition:transform .5s cubic-bezier(.2,.75,.2,1);box-shadow:0 10px 30px -20px rgba(29,42,58,.4);overflow:hidden}
+.lg-st.tilting{transition:transform .12s linear;will-change:transform}
+.lg-sheen{position:absolute;left:0;top:0;width:640px;height:640px;margin:-320px 0 0 -320px;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,0) 60%);will-change:transform}
+.lg-st.tilting .lg-sheen{opacity:1}
 .lg-row{position:relative}
 .lg-row:hover:before{content:"";position:absolute;left:-16px;right:-10px;top:3px;bottom:1px;background:rgba(47,107,79,.08);border-left:2px solid #2f6b4f}
 .lg-stamp{cursor:default;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
@@ -431,11 +432,11 @@ __DELAYS__
 .lg-sheet tr.dup td:not(.v){color:#8a8f8a}
 .lg-pen{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .lg-pen.red{stroke:#b3261e;stroke-width:2.2}.lg-pen.green{stroke:#2f6b4f;stroke-width:2.6}
-.lg-scan{position:absolute;left:58px;right:0;height:44px;pointer-events:none;opacity:0;mix-blend-mode:multiply;z-index:1;
-  background:linear-gradient(90deg,transparent,rgba(47,107,79,.18) 40%,rgba(47,107,79,.28) 60%,transparent);
+.lg-scan{position:absolute;left:58px;right:0;height:44px;pointer-events:none;opacity:0;z-index:1;will-change:transform,opacity;
+  background:linear-gradient(90deg,transparent,rgba(47,107,79,.12) 40%,rgba(47,107,79,.2) 60%,transparent);
   border-top:1px solid rgba(47,107,79,.4);border-bottom:1px solid rgba(47,107,79,.4)}
 .lg-strike{position:absolute;height:2px;background:#b3261e;transform-origin:left;transition:transform .5s cubic-bezier(.4,0,.2,1);z-index:2}
-.lg-flyer{position:fixed;left:0;top:0;z-index:1000;font:600 14px IBM Plex Mono,monospace;color:#b3261e;background:#f6e3df;border:1px solid #b3261e;padding:2px 8px;pointer-events:none;white-space:nowrap}
+.lg-flyer{will-change:transform,opacity;position:fixed;left:0;top:0;z-index:1000;font:600 14px IBM Plex Mono,monospace;color:#b3261e;background:#f6e3df;border:1px solid #b3261e;padding:2px 8px;pointer-events:none;white-space:nowrap}
 .lg-run-foot{display:flex;justify-content:flex-end;gap:34px;align-items:center;padding:14px 22px 16px 58px;border-top:2px solid #1d2a3a;min-height:76px}
 .lg-cap{font-size:12.5px;color:#8a8f8a;margin-right:auto;transition:opacity .3s;max-width:420px}
 .lg-run.stamped .lg-cap{opacity:0}
@@ -444,14 +445,15 @@ __DELAYS__
 .lg-tot b{font:500 24px IBM Plex Mono,monospace;color:#1d2a3a;display:inline-block;transition:transform .3s cubic-bezier(.3,1.6,.5,1),color .3s}
 .lg-tot b.hit{transform:scale(1.18);color:#b3261e}
 .lg-tot.red b{color:#b3261e}
-.lg-rstamp{position:absolute;left:52px;bottom:10px;border:3px solid #b3261e;color:#b3261e;padding:10px 20px 8px;font:600 14px IBM Plex Mono,monospace;letter-spacing:2px;
+.lg-rstamp{will-change:transform,opacity;position:absolute;left:52px;bottom:10px;border:3px solid #b3261e;color:#b3261e;padding:10px 20px 8px;font:600 14px IBM Plex Mono,monospace;letter-spacing:2px;
   background:rgba(246,227,223,.55);transform:rotate(-8deg) scale(3);opacity:0;pointer-events:none;z-index:4}
 .lg-rstamp.ok{border-color:#2f6b4f;color:#2f6b4f;background:rgba(229,239,233,.6)}
 .lg-rstamp b{display:block;font:600 46px/1 IBM Plex Sans Condensed,sans-serif;letter-spacing:0}
 .lg-rstamp.slam{animation:lg-slam .42s cubic-bezier(.5,0,.75,0) forwards}
 .lg-rstamp.shown{opacity:1;transform:rotate(-6deg)}
 .lg-run.jolt{animation:lg-jolt .35s .38s}
-.lg-ink{position:absolute;border-radius:50%;background:#b3261e;pointer-events:none;z-index:3}
+.lg-run.lg-seen{will-change:transform}  /* own layer from the start, so the stamp's jolt never repaints the sheet */
+.lg-ink{will-change:transform,opacity;position:absolute;border-radius:50%;background:#b3261e;pointer-events:none;z-index:3}
 @keyframes lg-sew{to{transform:scaleY(1)}}
 @keyframes lg-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes lg-letter{to{opacity:1;transform:none}}
@@ -471,13 +473,13 @@ __DELAYS__
 }
 @media (prefers-reduced-motion:reduce){
   .lg-run *,.lg-label,.lg-head h1 .lt,[data-testid="stSidebarContent"]:after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
-  html.lg-js .lg-top,html.lg-js .lg-run,html.lg-js [data-testid="stDataFrame"]{transition:none}
+  html.lg-js .lg-top,html.lg-js .lg-run{transition:none}
 }
 </style>
 <span class="lg-boot"></span>
 <script>
 (function () {
-  const V = "2";
+  const V = "4";
   if (window.__lg && window.__lg.v === V) { window.__lg.scan(); return; }
   if (window.__lg) window.__lg.stop();
   const R = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -490,22 +492,33 @@ __DELAYS__
   /* ---------- the red margin that fills as you scroll ---------- */
   let margin = document.querySelector(".lg-margin");
   if (!margin) { margin = document.createElement("div"); margin.className = "lg-margin"; margin.innerHTML = "<i></i>"; document.body.appendChild(margin); }
-  function place(scroller) {
+  const bar = margin.firstChild;
+  let scroller = null, maxScroll = 0, ticking = false;
+  function measure() {            // layout reads: only on resize and when Streamlit adds content
     const main = document.querySelector('[data-testid="stMain"]') || document.querySelector(".block-container");
     if (main) margin.style.left = (main.getBoundingClientRect().left + 14) + "px";
-    let s = scroller;
-    if (!s) { s = document.querySelector(".block-container"); while (s && s.parentElement && s.scrollHeight <= s.clientHeight) s = s.parentElement; }
-    if (!s) return;
-    const max = s.scrollHeight - s.clientHeight;
-    margin.style.setProperty("--p", max > 0 ? Math.min(1, s.scrollTop / max) : 0);
+    if (!scroller || !scroller.isConnected) {
+      let s = document.querySelector(".block-container");
+      while (s && s.parentElement && s.scrollHeight <= s.clientHeight) s = s.parentElement;
+      scroller = s;
+    }
+    if (scroller) { maxScroll = scroller.scrollHeight - scroller.clientHeight; paint(); }
+  }
+  function paint() {
+    ticking = false;
+    if (!scroller) return;
+    maxScroll = scroller.scrollHeight - scroller.clientHeight;  // read at frame start, before any write
+    bar.style.transform = `scaleY(${maxScroll > 0 ? Math.min(1, scroller.scrollTop / maxScroll) : 0})`;
   }
   const onScroll = e => {
     const t = e.target === document ? document.scrollingElement : e.target;
-    if (t && t.querySelector && t.querySelector(".block-container")) place(t);
+    if (t !== scroller) { if (!(t && t.querySelector && t.querySelector(".block-container"))) return; scroller = t; maxScroll = t.scrollHeight - t.clientHeight; }
+    tiltRect = null;
+    if (!ticking) { ticking = true; requestAnimationFrame(paint); }
   };
   document.addEventListener("scroll", onScroll, {capture: true, passive: true});
-  const onResize = () => place();
-  window.addEventListener("resize", onResize);
+  const onResize = () => { tiltRect = null; measure(); };
+  window.addEventListener("resize", onResize, {passive: true});
 
   /* ---------- header ---------- */
   async function head(h) {
@@ -550,14 +563,26 @@ __DELAYS__
   }
 
   /* ---------- statement tilt ---------- */
+  let tiltEl = null, tiltRect = null, tiltEv = null, tiltQueued = false;
+  const canHover = !R && matchMedia("(hover: hover)").matches;
+  function tiltFrame() {
+    tiltQueued = false;
+    const e = tiltEv, st = e && e.target.closest ? e.target.closest(".lg-st") : null;
+    if (tiltEl && tiltEl !== st) { tiltEl.classList.remove("tilting"); tiltEl.style.transform = ""; tiltEl = null; }
+    if (!st) return;
+    if (st !== tiltEl) {
+      tiltEl = st; tiltRect = null; st.classList.add("tilting");
+      if (!st.querySelector(".lg-sheen")) { const g = document.createElement("div"); g.className = "lg-sheen"; st.prepend(g); }
+    }
+    if (!tiltRect) tiltRect = st.getBoundingClientRect();
+    const r = tiltRect, px = e.clientX - r.left, py = e.clientY - r.top, x = px / r.width, y = py / r.height;
+    st.style.transform = `perspective(1200px) rotateY(${((x - .5) * 7).toFixed(2)}deg) rotateX(${((.5 - y) * 6).toFixed(2)}deg)`;
+    st.firstChild.style.transform = `translate(${px.toFixed(0)}px,${py.toFixed(0)}px)`;
+  }
   function tilt(e) {
-    const st = e.target.closest && e.target.closest(".lg-st");
-    document.querySelectorAll(".lg-st.tilting").forEach(x => { if (x !== st) { x.classList.remove("tilting"); x.style.transform = ""; } });
-    if (!st || R || matchMedia("(hover: none)").matches) return;
-    const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    st.classList.add("tilting");
-    st.style.transform = `rotateY(${((x - .5) * 7).toFixed(2)}deg) rotateX(${((.5 - y) * 6).toFixed(2)}deg) translateZ(6px)`;
-    st.style.setProperty("--mx", x * 100 + "%"); st.style.setProperty("--my", y * 100 + "%");
+    if (!canHover) return;
+    tiltEv = e;
+    if (!tiltQueued) { tiltQueued = true; requestAnimationFrame(tiltFrame); }
   }
   document.addEventListener("mousemove", tilt, {passive: true});
 
@@ -711,10 +736,15 @@ __DELAYS__
     document.querySelectorAll('.lg-head:not([data-lg])').forEach(h => { h.dataset.lg = 1; head(h); });
     document.querySelectorAll('.lg-top:not([data-lg]),.lg-run:not([data-lg]),[data-testid="stPlotlyChart"]:not([data-lg]),[data-testid="stDataFrame"]:not([data-lg])')
       .forEach(el => { el.dataset.lg = 1; if (R) { seen(el); return; } io.observe(el); });
-    place();
+    requestAnimationFrame(measure);  // read layout at the start of a frame, not mid-script
   }
+  const ours = n => n.nodeType !== 1 || n.closest(".lg-run,.lg-odo,.lg-file,.lg-head h1,.lg-st,.lg-margin") || n.classList.contains("lg-flyer");
   let queued = false;
-  const mo = new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; scan(); }); });
+  const mo = new MutationObserver(list => {
+    if (queued || !list.some(m => !ours(m.target) && [...m.addedNodes].some(n => n.nodeType === 1 && !ours(n)))) return;
+    queued = true;
+    setTimeout(() => { queued = false; scan(); }, 120);
+  });
   mo.observe(document.body, {childList: true, subtree: true});
   scan();
 
