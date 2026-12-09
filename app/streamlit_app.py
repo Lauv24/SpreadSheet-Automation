@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import io
 import os
 import sys
@@ -19,6 +20,13 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ledger as lg  # noqa: E402
+
+# Streamlit re-reads this script on every run but keeps imported modules cached, so a deploy that only
+# changes ledger.py would keep serving the old one until a reboot. Reload it when the file changes.
+_ledger_mtime = Path(lg.__file__).stat().st_mtime
+if getattr(lg, "_loaded_mtime", None) != _ledger_mtime:  # also true for a copy cached before this check existed
+    lg = importlib.reload(lg)
+lg._loaded_mtime = _ledger_mtime
 
 from sheetauto.anomaly import FLAGS  # noqa: E402
 from sheetauto.loader import InputError, load_table  # noqa: E402

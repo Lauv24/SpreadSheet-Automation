@@ -479,7 +479,7 @@ __DELAYS__
 <span class="lg-boot"></span>
 <script>
 (function () {
-  const V = "4";
+  const V = "5";
   if (window.__lg && window.__lg.v === V) { window.__lg.scan(); return; }
   if (window.__lg) window.__lg.stop();
   const R = matchMedia("(prefers-reduced-motion: reduce)").matches;
